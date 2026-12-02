@@ -31,6 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from pyproj import CRS
 from pyproj.exceptions import CRSError
 import requests
+import shapely
 
 from .arcgis import ArcGISAttributeError, ArcGISClient, ArcGISError
 from .config import (
@@ -671,13 +672,17 @@ def _build_features(
     series_list, esri_type: str, wkid: int, attributes: dict, *, has_z: bool = False
 ) -> list[dict]:
     target_crs = _crs_from_wkid(wkid)
+    geometries = [
+        geom for series in series_list for geom in series.to_crs(target_crs)
+    ]
+    if esri_type == ESRI_POLYGON and geometries:
+        geometries = [shapely.union_all(geometries)]
     return [
         {
             "geometry": to_esri_geometry(esri_type, geom, wkid, has_z=has_z),
             "attributes": attributes,
         }
-        for series in series_list
-        for geom in series.to_crs(target_crs)
+        for geom in geometries
     ]
 
 

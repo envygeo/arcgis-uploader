@@ -383,7 +383,8 @@ def test_zipped_shapefile(client, tmp_path):
 
     response = upload(client, zip_path.read_bytes(), "areas.zip")
     assert response.status_code == 200, response.text
-    assert response.json()["features_appended"] == {"polygon": 2}
+    assert response.json()["features_appended"] == {"polygon": 1}
+    assert len(response.json()["sample_feature"]["geometry"]["rings"]) == 2
 
 
 def test_zipped_shapefile_missing_shx_is_restored(client, tmp_path):
@@ -443,11 +444,17 @@ def test_append_adds_default_z_for_target_layer_with_z():
     buckets = GeometryBuckets(
         by_family={
             ESRI_POLYGON: [
-                gpd.GeoSeries([Polygon([(0, 0), (1, 0), (1, 1)])], crs="EPSG:4326")
+                gpd.GeoSeries(
+                    [
+                        Polygon([(0, 0), (1, 0), (1, 1)]),
+                        Polygon([(2, 2), (3, 2), (3, 3)]),
+                    ],
+                    crs="EPSG:4326",
+                )
             ]
         },
         layers=["input:areas"],
-        read=1,
+        read=2,
     )
     client = Client()
 
@@ -463,6 +470,7 @@ def test_append_adds_default_z_for_target_layer_with_z():
     geometry = client.features[0]["geometry"]
     assert client.features[0]["attributes"]["uploaded_by"] == "Uploaded by tester."
     assert geometry["hasZ"] is True
+    assert len(geometry["rings"]) == 2
     ring = geometry["rings"][0]
     assert all(len(vertex) == 3 for vertex in ring)
     assert all(vertex[2] == 0.0 for vertex in ring)

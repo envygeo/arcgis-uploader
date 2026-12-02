@@ -48,6 +48,15 @@ Geometry handling rules (these matter to any port):
 - MultiPoint geometries are **exploded** into individual point features
   (a point layer cannot store multipoints). Multi-line and multi-polygon map
   natively onto Esri paths/rings and stay as single features.
+- All polygons in one upload, including polygons from different source layers,
+  are dissolved after reprojection into one polygon feature for the submitted
+  project ID. Disconnected areas become multipart geometry; overlaps are merged
+  and holes are retained unless filled by another polygon. Point and polyline
+  output is unchanged. No year is inferred or stored: project IDs are expected
+  to identify the year-specific project, but the uploader cannot verify this.
+  Existing rows are not migrated or merged, and separate uploads are not
+  consolidated with existing rows. The existing shape-based duplicate checks
+  still apply, so this is not a target-wide uniqueness constraint.
 - GeometryCollections are flattened; empty/null geometries are skipped and
   counted in the response.
 - Z and M values are dropped for ordinary 2D layers. If a target layer has
